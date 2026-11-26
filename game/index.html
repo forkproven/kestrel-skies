@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kestrel Skies — Island Circuit</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0d1520; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  #app { position: fixed; inset: 0; }
+  #app canvas { display: block; }
+  .panel {
+    background: rgba(8, 13, 20, 0.62);
+    border: 1px solid rgba(140, 180, 220, 0.35);
+    border-radius: 10px;
+    color: #eaf3ff;
+    backdrop-filter: blur(3px);
+  }
+  /* Lit gauge cluster, top-left */
+  #gauges { position: fixed; top: 14px; left: 14px; padding: 6px 8px 2px; }
+  /* Compass ribbon, top-centre */
+  #ribbon { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); padding: 4px 6px; }
+  /* Mission panel, top-right */
+  #mission-panel { position: fixed; top: 14px; right: 14px; padding: 10px 14px; min-width: 218px; font-size: 13px; line-height: 1.5; }
+  #mission-panel .big { font-size: 16px; font-weight: 700; letter-spacing: 0.06em; }
+  #mission-panel .bar { height: 7px; background: rgba(255,255,255,0.14); border-radius: 4px; margin: 2px 0 6px; overflow: hidden; }
+  #mission-panel .bar > div { height: 100%; background: #ffc44d; border-radius: 4px; transition: width 0.2s; }
+  #hull-fill { background: #7ee2a0 !important; }
+  /* Big digital readouts, bottom-left */
+  #readouts { position: fixed; left: 14px; bottom: 14px; display: flex; gap: 10px; }
+  .readout { padding: 8px 14px 6px; text-align: center; min-width: 86px; }
+  .readout .num { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 30px; font-weight: 700; color: #ffd98c; line-height: 1.05; }
+  .readout .lab { font-size: 11px; letter-spacing: 0.22em; color: #9fc3e8; }
+  /* Message line and stall warning */
+  #message {
+    position: fixed; left: 50%; bottom: 108px; transform: translateX(-50%);
+    font-size: 19px; font-weight: 600; color: #ffffff; text-shadow: 0 2px 10px rgba(0,0,0,0.8);
+    letter-spacing: 0.02em; pointer-events: none; white-space: nowrap;
+  }
+  #stall-warn {
+    position: fixed; left: 50%; top: 84px; transform: translateX(-50%);
+    font-size: 22px; font-weight: 800; letter-spacing: 0.3em; color: #ff5147;
+    text-shadow: 0 0 14px rgba(255,40,30,0.7); opacity: 0; transition: opacity 0.15s; pointer-events: none;
+  }
+  #controls-hint {
+    position: fixed; right: 14px; bottom: 14px; padding: 8px 12px; font-size: 11.5px;
+    color: #b9d2ea; line-height: 1.65; text-align: right;
+  }
+  #controls-hint b { color: #ffd98c; font-weight: 600; }
+  /* Overlays */
+  .overlay {
+    position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+    background: radial-gradient(ellipse at center, rgba(6,10,16,0.25) 0%, rgba(6,10,16,0.72) 100%);
+    z-index: 10;
+  }
+  .card {
+    max-width: 620px; width: calc(100% - 60px); padding: 30px 38px 26px; text-align: center;
+    background: rgba(9, 14, 22, 0.88); border: 1px solid rgba(140,180,220,0.4); border-radius: 16px; color: #eaf3ff;
+  }
+  .card h1 { margin: 0 0 2px; font-size: 44px; letter-spacing: 0.12em; font-weight: 800; color: #ffffff; }
+  .card h1 span { color: #ff5147; }
+  .card .sub { color: #ffc44d; letter-spacing: 0.34em; font-size: 13px; margin-bottom: 14px; }
+  .card p { color: #c8dcee; font-size: 15px; line-height: 1.55; margin: 8px 0; }
+  .card table { margin: 14px auto 6px; border-collapse: collapse; font-size: 13.5px; color: #b9d2ea; }
+  .card table td { padding: 2.5px 12px; text-align: left; }
+  .card table td:first-child { color: #ffd98c; font-family: ui-monospace, monospace; white-space: nowrap; }
+  .fly-btn {
+    margin-top: 16px; padding: 13px 46px; font-size: 18px; font-weight: 700; letter-spacing: 0.14em;
+    color: #10151c; background: linear-gradient(180deg, #ffd98c, #ffb340); border: none; border-radius: 10px; cursor: pointer;
+  }
+  .fly-btn:hover { filter: brightness(1.08); }
+  .end-row { display: flex; justify-content: space-between; padding: 4px 4px; border-bottom: 1px solid rgba(140,180,220,0.16); font-size: 15px; color: #c8dcee; }
+  .end-row b { color: #ffd98c; font-family: ui-monospace, monospace; }
+  .end-row:last-child { border-bottom: none; font-size: 18px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<div id="gauges" class="panel"><canvas id="gauge-canvas" width="330" height="128"></canvas></div>
+<div id="ribbon" class="panel"><canvas id="ribbon-canvas" width="420" height="34"></canvas></div>
+
+<div id="mission-panel" class="panel">
+  <div class="big" id="ring-line">RINGS 0 / 8</div>
+  <div id="next-line">NEXT CLIMB OUT</div>
+  <div id="time-line">TIME 0:00</div>
+  <div id="score-line">SCORE 0</div>
+  <div style="margin-top:6px; font-size:11px; letter-spacing:0.18em; color:#9fc3e8;">FUEL</div>
+  <div class="bar"><div id="fuel-fill" style="width:100%"></div></div>
+  <div style="font-size:11px; letter-spacing:0.18em; color:#9fc3e8;">AIRFRAME</div>
+  <div class="bar"><div id="hull-fill" style="width:100%"></div></div>
+</div>
+
+<div id="readouts">
+  <div class="readout panel"><div class="num" id="hud-alt">0</div><div class="lab">ALT FT</div></div>
+  <div class="readout panel"><div class="num" id="hud-spd">0</div><div class="lab">SPD KT</div></div>
+  <div class="readout panel"><div class="num" id="hud-hdg">000</div><div class="lab">HDG</div></div>
+  <div class="readout panel"><div class="num" id="hud-vs">+0</div><div class="lab">V/S FPM</div></div>
+</div>
+
+<div id="stall-warn">STALL</div>
+<div id="message"></div>
+
+<div id="controls-hint" class="panel">
+  <b>W/S</b> pitch · <b>A/D</b> bank · <b>Q/E</b> rudder · mouse steers<br>
+  <b>Shift</b>/<b>V</b> or wheel throttle · <b>Space</b> brake · <b>C</b> camera · <b>P</b> pause · <b>R</b> restart
+</div>
+
+<div id="menu" class="overlay" style="display:flex;">
+  <div class="card">
+    <h1>KESTREL <span>SKIES</span></h1>
+    <div class="sub">ISLAND CIRCUIT</div>
+    <p>One island, one Kestrel K-1, eight rings in the sky. Take off north,
+    thread every ring — over the west hills, through the mountain pass, down
+    the coast past the harbour town — then bring her home and land on the
+    runway. Mind your fuel, mind your sink rate, and grease the touchdown.</p>
+    <table>
+      <tr><td>W / S</td><td>pitch</td><td>Shift / V</td><td>throttle</td></tr>
+      <tr><td>A / D</td><td>bank &amp; turn</td><td>Space</td><td>wheel brake</td></tr>
+      <tr><td>Q / E</td><td>rudder</td><td>C</td><td>chase / cockpit</td></tr>
+      <tr><td>Mouse</td><td>steer</td><td>Wheel</td><td>throttle</td></tr>
+    </table>
+    <button id="fly-btn" class="fly-btn">FLY</button>
+  </div>
+</div>
+
+<div id="endcard" class="overlay">
+  <div class="card">
+    <h1 id="end-title" style="font-size:32px;">CIRCUIT COMPLETE</h1>
+    <div class="sub">DEBRIEF</div>
+    <div id="end-lines"></div>
+    <button id="again-btn" class="fly-btn">FLY AGAIN</button>
+  </div>
+</div>
+
+<p id="status" role="status" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;">Kestrel Skies flight game</p>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
