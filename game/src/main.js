@@ -125,6 +125,9 @@ function instrumentState() {
     rpmPct: flight.rpmPct,
     fuelPct: flight.fuel,
     stalled: flight.stalled,
+    posX: flight.pos.x,
+    posZ: flight.pos.z,
+    ringsPassed: course.passedCount,
   };
 }
 
@@ -183,7 +186,7 @@ function animate() {
     flight.pos.z + SKY.sunDirection[2] * 6000,
   );
   sun.target.position.copy(flight.pos);
-  ocean.tex.offset.set(t * 0.004, t * 0.0027);
+  ocean.mat.uniforms.uTime.value = t;
 
   hud.update(flight, mission);
   renderer.render(scene, camera);

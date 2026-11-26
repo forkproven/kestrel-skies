@@ -190,6 +190,12 @@ export class FlightModel {
     if (this.plane.userData.prop) {
       this.plane.userData.prop.rotation.z = this.propSpin;
     }
+    // Prop blur follows rpm: the blades dissolve into the disc as the
+    // engine comes up, and sharpen again as it spools down.
+    const spinRate = 2 + this.throttle * 55 + this.speed * 0.25;
+    const blur = Math.min(1, Math.max(0, (spinRate - 7) / 38));
+    if (this.plane.userData.propBlur) this.plane.userData.propBlur.opacity = blur * 0.9;
+    if (this.plane.userData.bladeMat) this.plane.userData.bladeMat.opacity = 1 - blur * 0.88;
   }
 
   // Numbers the instruments speak: knots, feet, degrees.

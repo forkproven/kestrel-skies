@@ -66,7 +66,7 @@ export const SKY = {
   midColor: 0x9fc3e8,
   horizonColor: 0xffc98a,
   sunColor: 0xffe3b3,
-  sunDirection: [-0.85, 0.30, 0.42], // low in the west-south-west
-  fogColor: 0xf2c184,
-  fogDensity: 0.00021,
+  sunDirection: [-0.85, 0.26, 0.42], // low in the west-south-west: long shadows
+  fogColor: 0xf0bd8a,
+  fogDensity: 0.00024,
 };

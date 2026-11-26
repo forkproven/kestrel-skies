@@ -26,8 +26,9 @@ export function applyShot(name, world) {
   const { flight, mission, course, rig } = world;
   mission.reset();
   if (name === 'cover') {
-    // The harbour-town leg: plane and ring over the town, coast beyond.
-    setPose(flight, { pos: [1090, 250, -60], headingDeg: 40, pitchDeg: -2, rollDeg: 8, speed: 48, throttle: 0.66 });
+    // The harbour-town leg: plane and ring over the hillside town, the
+    // coast and the sunlit sea beyond.
+    setPose(flight, { pos: [1060, 232, -30], headingDeg: 47, pitchDeg: -3, rollDeg: 10, speed: 49, throttle: 0.68 });
     course.nextIndex = 5;
     course.passedCount = 5;
     flight.fuel = 47;
@@ -36,8 +37,9 @@ export function applyShot(name, world) {
     mission.say('Ring 5 cleared. Next: Harbour town.', 999);
     rig.setMode('chase');
   } else if (name === 'cockpit') {
-    // On final approach, runway ahead, every ring already threaded.
-    setPose(flight, { pos: [26, 78, 1620], headingDeg: 357, pitchDeg: -4, rollDeg: 0, speed: 33, throttle: 0.28 });
+    // On short final: low and close, so the runway fills the windscreen
+    // ahead over the cowling, every ring already threaded.
+    setPose(flight, { pos: [8, 40, 1180], headingDeg: 359, pitchDeg: -4.5, rollDeg: 0, speed: 33, throttle: 0.3 });
     course.nextIndex = course.rings.length;
     course.passedCount = course.rings.length;
     flight.fuel = 34;
@@ -48,7 +50,7 @@ export function applyShot(name, world) {
     rig.setMode('cockpit');
   } else if (name === 'ring') {
     // A breath before the north-peaks gate, snow on the ridges.
-    setPose(flight, { pos: [-73, 575, -2068], headingDeg: 67, pitchDeg: 0, rollDeg: -10, speed: 55, throttle: 0.8 });
+    setPose(flight, { pos: [-120, 585, -2030], headingDeg: 67, pitchDeg: 0, rollDeg: -18, speed: 55, throttle: 0.8 });
     course.nextIndex = 3;
     course.passedCount = 3;
     flight.fuel = 58;
@@ -58,7 +60,7 @@ export function applyShot(name, world) {
     rig.setMode('chase');
   } else if (name === 'final') {
     // Home: parked on the strip with the debrief on screen.
-    setPose(flight, { pos: [2, AIRFIELD.elevation + 1.55, 640], headingDeg: 0, speed: 0, throttle: 0 });
+    setPose(flight, { pos: [-10, AIRFIELD.elevation + 1.55, 715], headingDeg: 18, speed: 0, throttle: 0 });
     course.nextIndex = course.rings.length;
     course.passedCount = course.rings.length;
     flight.fuel = 41;
